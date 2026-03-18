@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube 급상승 TOP 50</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f0f;
+      color: #e8e8e8;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #ff0000;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    header svg { flex-shrink: 0; }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .api-section {
+      max-width: 900px;
+      margin: 32px auto 0;
+      padding: 0 16px;
+    }
+
+    .api-card {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .api-card h2 {
+      font-size: 1rem;
+      color: #aaa;
+      margin-bottom: 14px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .api-row input {
+      flex: 1;
+      min-width: 220px;
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 8px;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .api-row input:focus { border-color: #ff0000; }
+
+    .api-row input::placeholder { color: #555; }
+
+    .btn {
+      background: #ff0000;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #cc0000; }
+    .btn:disabled { background: #555; cursor: not-allowed; }
+
+    .region-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .region-row label { color: #aaa; font-size: 0.9rem; }
+
+    .region-row select {
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 8px;
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .region-row select:focus { border-color: #ff0000; }
+
+    #error-msg {
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px 0;
+      color: #aaa;
+      font-size: 1rem;
+      display: none;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #333;
+      border-top-color: #ff0000;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results {
+      max-width: 900px;
+      margin: 24px auto 48px;
+      padding: 0 16px;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .results-header h2 {
+      font-size: 1.15rem;
+      color: #fff;
+    }
+
+    .results-header span {
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    .video-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .video-card {
+      background: #1e1e1e;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      display: flex;
+      gap: 14px;
+      padding: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.18s, border-color 0.18s;
+      align-items: flex-start;
+    }
+
+    .video-card:hover {
+      background: #252525;
+      border-color: #ff0000;
+    }
+
+    .rank {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #ff0000;
+      min-width: 36px;
+      text-align: center;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .rank.top3 { color: #ffd700; }
+
+    .thumb-wrap {
+      position: relative;
+      flex-shrink: 0;
+      width: 140px;
+      height: 79px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .duration {
+      position: absolute;
+      bottom: 4px;
+      right: 5px;
+      background: rgba(0,0,0,0.82);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .info { flex: 1; min-width: 0; }
+
+    .info .title {
+      font-size: 0.97rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .info .channel {
+      font-size: 0.82rem;
+      color: #aaa;
+      margin-bottom: 5px;
+    }
+
+    .meta {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meta span {
+      font-size: 0.8rem;
+      color: #888;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta .views { color: #bbb; }
+
+    @media (max-width: 600px) {
+      .thumb-wrap { width: 110px; height: 62px; }
+      .rank { font-size: 1.1rem; min-width: 28px; }
+      .info .title { font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="22" viewBox="0 0 32 22" fill="none">
+    <rect width="32" height="22" rx="5" fill="white"/>
+    <polygon points="13,6 13,16 22,11" fill="#ff0000"/>
+  </svg>
+  <h1>YouTube 급상승 TOP 50</h1>
+</header>
+
+<section class="api-section">
+  <div class="api-card">
+    <h2>YouTube Data API v3 키를 입력하세요</h2>
+    <div class="api-row">
+      <input type="password" id="api-key" placeholder="AIzaSy..." autocomplete="off" />
+      <button class="btn" id="fetch-btn" onclick="fetchTrending()">급상승 불러오기</button>
+    </div>
+    <div class="region-row">
+      <label for="region">지역:</label>
+      <select id="region">
+        <option value="KR">🇰🇷 한국</option>
+        <option value="US">🇺🇸 미국</option>
+        <option value="JP">🇯🇵 일본</option>
+        <option value="GB">🇬🇧 영국</option>
+        <option value="DE">🇩🇪 독일</option>
+        <option value="FR">🇫🇷 프랑스</option>
+        <option value="IN">🇮🇳 인도</option>
+        <option value="BR">🇧🇷 브라질</option>
+      </select>
+    </div>
+    <div id="error-msg"></div>
+  </div>
+</section>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  데이터를 불러오는 중...
+</div>
+
+<section class="results" id="results" style="display:none">
+  <div class="results-header">
+    <h2 id="results-title">급상승 TOP 50</h2>
+    <span id="results-date"></span>
+  </div>
+  <div class="video-list" id="video-list"></div>
+</section>
+
+<script>
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function clearError() {
+    const el = document.getElementById('error-msg');
+    el.textContent = '';
+    el.style.display = 'none';
+  }
+
+  function parseDuration(iso) {
+    const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return '';
+    const h = parseInt(m[1] || 0);
+    const min = parseInt(m[2] || 0);
+    const sec = parseInt(m[3] || 0);
+    if (h > 0) return `${h}:${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    return `${min}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function formatNumber(n) {
+    n = parseInt(n);
+    if (isNaN(n)) return '-';
+    if (n >= 100000000) return (n/100000000).toFixed(1) + '억';
+    if (n >= 10000) return Math.floor(n/10000) + '만';
+    if (n >= 1000) return (n/1000).toFixed(1) + 'k';
+    return n.toLocaleString();
+  }
+
+  function timeAgo(dateStr) {
+    const diff = (Date.now() - new Date(dateStr)) / 1000;
+    if (diff < 3600) return Math.floor(diff/60) + '분 전';
+    if (diff < 86400) return Math.floor(diff/3600) + '시간 전';
+    if (diff < 2592000) return Math.floor(diff/86400) + '일 전';
+    if (diff < 31536000) return Math.floor(diff/2592000) + '개월 전';
+    return Math.floor(diff/31536000) + '년 전';
+  }
+
+  async function fetchTrending() {
+    clearError();
+    const key = document.getElementById('api-key').value.trim();
+    const region = document.getElementById('region').value;
+
+    if (!key) { showError('API 키를 입력해 주세요.'); return; }
+
+    const btn = document.getElementById('fetch-btn');
+    btn.disabled = true;
+    btn.textContent = '불러오는 중...';
+
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+
+    try {
+      const videos = [];
+      let pageToken = '';
+
+      while (videos.length < 50) {
+        const url = new URL('https://www.googleapis.com/youtube/v3/videos');
+        url.searchParams.set('part', 'snippet,statistics,contentDetails');
+        url.searchParams.set('chart', 'mostPopular');
+        url.searchParams.set('regionCode', region);
+        url.searchParams.set('maxResults', '50');
+        url.searchParams.set('key', key);
+        if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+        const res = await fetch(url.toString());
+        const data = await res.json();
+
+        if (data.error) {
+          throw new Error(data.error.message || 'API 오류가 발생했습니다.');
+        }
+
+        videos.push(...(data.items || []));
+        pageToken = data.nextPageToken || '';
+        if (!pageToken) break;
+      }
+
+      renderVideos(videos.slice(0, 50), region);
+    } catch (e) {
+      showError('오류: ' + e.message);
+    } finally {
+      document.getElementById('loading').style.display = 'none';
+      btn.disabled = false;
+      btn.textContent = '급상승 불러오기';
+    }
+  }
+
+  function renderVideos(videos, region) {
+    const regionNames = {
+      KR:'한국', US:'미국', JP:'일본', GB:'영국',
+      DE:'독일', FR:'프랑스', IN:'인도', BR:'브라질'
+    };
+    document.getElementById('results-title').textContent =
+      `${regionNames[region] || region} 급상승 TOP ${videos.length}`;
+    document.getElementById('results-date').textContent =
+      new Date().toLocaleString('ko-KR', { dateStyle:'short', timeStyle:'short' }) + ' 기준';
+
+    const list = document.getElementById('video-list');
+    list.innerHTML = '';
+
+    videos.forEach((v, i) => {
+      const s = v.snippet;
+      const st = v.statistics;
+      const cd = v.contentDetails;
+      const rank = i + 1;
+
+      const thumb = (s.thumbnails.medium || s.thumbnails.default || {}).url || '';
+      const dur = parseDuration(cd.duration || '');
+      const views = formatNumber(st.viewCount);
+      const likes = formatNumber(st.likeCount);
+      const published = timeAgo(s.publishedAt);
+      const videoUrl = `https://www.youtube.com/watch?v=${v.id}`;
+
+      const card = document.createElement('a');
+      card.className = 'video-card';
+      card.href = videoUrl;
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+
+      card.innerHTML = `
+        <div class="rank ${rank <= 3 ? 'top3' : ''}">${rank}</div>
+        <div class="thumb-wrap">
+          <img src="${thumb}" alt="썸네일" loading="lazy" />
+          ${dur ? `<span class="duration">${dur}</span>` : ''}
+        </div>
+        <div class="info">
+          <div class="title">${escapeHtml(s.title)}</div>
+          <div class="channel">${escapeHtml(s.channelTitle)}</div>
+          <div class="meta">
+            <span class="views">👁 ${views} 조회</span>
+            ${st.likeCount ? `<span>👍 ${likes}</span>` : ''}
+            <span>🕐 ${published}</span>
+          </div>
+        </div>
+      `;
+
+      list.appendChild(card);
+    });
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  // Enter 키로 실행
+  document.getElementById('api-key').addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchTrending();
+  });
+</script>
+
+</body>
+</html>
